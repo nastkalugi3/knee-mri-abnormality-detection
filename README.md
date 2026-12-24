@@ -117,8 +117,8 @@ diagnosis. The probabilities are not calibrated, no working thresholds were chos
 
 - **The labels were extracted from reports outside this repository.** Their table and the split into folds contain
   study identifiers and cannot be published, so the exact numbers cannot be reproduced from this repository alone.
-- **Only 58 studies show how the model agrees with experts during development.** One finding has 9 to 35 positive
-  cases there, which means an interval of about ±0.08 to ±0.14 around its AUC.
+- **Only 58 studies show how the model agrees with experts during development.** A finding has 9 to 35 positive cases
+  there, so its AUC is uncertain by 0.05 to 0.16 in the figure above.
 - **The submitted v2 had four of the five folds.** The five-fold version was sent only as a part of blends.
 - The competition data come from hospitals that took part; how the model does on other scanners is unknown.
 
