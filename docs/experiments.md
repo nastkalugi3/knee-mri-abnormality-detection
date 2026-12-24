@@ -60,16 +60,24 @@ cases alone (Hanley–McNeil). They are wide, so the order of neighbouring findi
   is probably errors of the labels. The second-place team measured this for the labels themselves: effusion read from
   the text agrees with experts at an AUC of 0.81, read by a language model that also sees the images at 0.98
   ([write-up](https://www.kaggle.com/competitions/rsna-knee-abnormality-detection/writeups/2nd-place-gold-solution-vision-llm-soft-labels-an)).
+- **The network is no worse than its teachers.** The public label tables agree with experts at 0.83 to 0.89
+  ([stevenleehans](https://www.kaggle.com/datasets/stevenleehans/rsna-knee-llm-report-labels),
+  [laymond](https://www.kaggle.com/datasets/laymond/rsna-knee-abnormality-qwen3-8b-weak-labels)),
+  v2 at 0.91. Among 58 studies a difference of 0.02 is noise, but the network clearly does not just repeat the errors
+  of the labels.
 - **Synovitis goes the other way:** 0.87 against reports, 0.77 against experts, and it is like that in every version.
-  The network learned how reports speak about synovitis. The fifth-place team found that a public table of labels had
-  no answer for 84% of the studies here. Where synovitis was only inferred from an effusion, experts confirmed 38% of
-  the cases, where the report named it, 65%
+  The labels are the likely reason. In 84% of the studies the report does not mention synovitis. stevenleehans filled
+  these gaps from effusion and still got only 0.79 against experts, the lowest value of all findings. The fifth-place
+  team found that experts confirm such inferred cases in 38% and those named in the report in 65%
   ([write-up](https://www.kaggle.com/competitions/rsna-knee-abnormality-detection/writeups/5th-place-solution)).
   v2 did not help (0.765 → 0.771), so a larger network alone is unlikely to be the answer.
+- **The ligaments are the opposite case.** Reports name these injuries reliably: the same author measured 0.99 for the
+  ACL and 0.96 for the MCL. The network is behind its labels here (0.955 and 0.926), and v2 gained nothing. With 24 and
+  9 positive cases this is a hint and not a proof, but here a better network should pay off.
 - **Osteoarthritis behind the kneecap (PF OA) and on the lateral side is weak on both scales,** 0.82 to 0.84. Reports
   seldom mention mild changes there: behind the kneecap they state 2 of the 21 cases that experts marked (second place).
-- **These three findings make up half of the shortfall against experts.** If they worked like the other nine, the mean
-  would be 0.94 instead of 0.91.
+- **Synovitis and these two make up half of the shortfall against experts.** If the three worked like the other nine,
+  the mean would be 0.94 instead of 0.91.
 - **What v2 improved:** the lateral meniscus (+0.026), medial and lateral osteoarthritis (+0.022 and +0.021), contusion
   (+0.016). Nothing changed for the two ligaments. Only the interval for medial osteoarthritis stays above zero, and
   among twelve findings one such interval can turn up by chance.
@@ -199,7 +207,7 @@ from the reports, and the fourth one measured what this gives with the network u
 
 | Block | Here | Best published solutions | What it gave them, private score |
 |---|---|---|---|
-| Labels | soft labels from the text of the reports | a language model looks at the images, with the report as a hint | the same network went from 0.925 to 0.952 ([4th place](https://www.kaggle.com/competitions/rsna-knee-abnormality-detection/writeups/4th-place-llm-image-labels-attention-mil)) |
+| Labels | public soft labels from the text of the reports | a language model looks at the images, with the report as a hint | the same network went from 0.925 to 0.952 ([4th place](https://www.kaggle.com/competitions/rsna-knee-abnormality-detection/writeups/4th-place-llm-image-labels-attention-mil)) |
 | Calibration of report labels | none | corrected with the 58 expert studies | 0.916 → 0.926 ([5th place](https://www.kaggle.com/competitions/rsna-knee-abnormality-detection/writeups/5th-place-solution)) |
 | Network | ConvNeXt-Tiny, 4 models: 0.918 | CoAtNet-2 on report labels: 0.925–0.927 | below 0.01 (4th place) |
 | Where the network looks | the central box of the knee | boxes and crops around the anatomy | three steps of 0.001–0.003 each, on validation ([1st place](https://www.kaggle.com/competitions/rsna-knee-abnormality-detection/writeups/1st-place-solution)) |
@@ -215,5 +223,6 @@ A radiologist writes down what matters for the patient, not every mild change.
    images of the training studies. For other teams these steps were worth about +0.01 and +0.03. Start with synovitis,
    PF OA and lateral osteoarthritis: they make up half of the shortfall against experts.
 2. **Switch the parts of v2 off one at a time** on two folds, to know what is worth keeping.
-3. **Crops around the joint,** worth 0.001 to 0.003 per step for the winners.
+3. **Crops around the joint,** worth 0.001 to 0.003 per step for the winners. Start with the ligaments: their labels are
+   already good, so there the network is what holds the score back.
 4. **Different models in the blend,** not more copies of the same one.

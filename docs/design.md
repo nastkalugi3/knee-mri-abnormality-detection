@@ -18,7 +18,7 @@ What makes it hard:
 
 | Fact | Consequence |
 |---|---|
-| 4,407 training studies, but experts labelled only 58 of them | the network learns from labels extracted from radiology reports; the 58 are kept for checking |
+| 4,407 training studies, but experts labelled only 58 of them | the network learns from [public labels](../NOTICE.md#training-labels) that language models read from the reports; the 58 are kept for checking |
 | Reports come in several languages and do not mention everything | labels are soft (0 to 1) and noisy; the test set was labelled from the images by experts |
 | 24,371 series from many hospitals: other planes, sizes, orders and compressions | reading and orientation are separate, tested code |
 | Hidden test of about 1,300 studies, 9 hours, no internet | everything needed at inference is packed in advance, and every step has a fallback |
@@ -143,8 +143,8 @@ of v1; the first epoch is too slow for the time limit of the session.
   finding has a 95% interval of about ±0.08 to ±0.14 (Hanley–McNeil, at an AUC of 0.90).
 - Related studies stay in one fold (column `group` of `folds.csv`). Otherwise the network could recognise the source
   of a study and repeat its habits instead of looking at the knee.
-- The tables of labels and folds were prepared outside this repository. They contain study identifiers and are not
-  published.
+- The labels combine public tables of other participants, see [NOTICE.md](../NOTICE.md#training-labels). The combined
+  table and the folds were prepared outside this repository. They contain study identifiers and are not published.
 
 ## 6. Submission
 

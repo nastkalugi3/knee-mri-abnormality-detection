@@ -80,9 +80,10 @@ studies stay in one fold, the 58 studies never enter training, and no epoch was 
 ![Findings](reports/figures/findings.png)
 
 - **Close to the experts on six findings:** Baker's cyst, effusion, bone contusion, ACL injury, medial meniscus tear,
-  medial osteoarthritis. The AUC is 0.95 or more, although against reports the same findings score 0.86–0.92.
-- **Synovitis is the weakest point.** The network learned how reports speak about it (0.87), and experts see it
-  differently (0.77). v2 did not help here, so what is needed is most likely better labels and not a larger network.
+  medial osteoarthritis. The AUC is 0.95 or more, although against reports the same findings score 0.86–0.92. On
+  average the network (0.91) is no worse than the label tables it learned from (0.83–0.89).
+- **Synovitis is the weakest point, and the labels are the likely reason.** In 84% of the studies the report does not
+  mention it, so most of its labels are a guess. The network repeats them well (0.87), and experts disagree (0.77).
 - **Osteoarthritis behind the kneecap and on the lateral side** stays at 0.82–0.84 on both scales. Reports seldom
   mention mild changes there.
 - **These three findings make up half of the shortfall.** If they worked like the other nine, the average against
@@ -115,8 +116,9 @@ diagnosis. The probabilities are not calibrated, no working thresholds were chos
 
 ## Limitations
 
-- **The labels were extracted from reports outside this repository.** Their table and the split into folds contain
-  study identifiers and cannot be published, so the exact numbers cannot be reproduced from this repository alone.
+- **The training labels are not mine.** They combine public tables by stevenleehans, pilkwang and others, in which
+  language models read the reports ([NOTICE.md](NOTICE.md)). The combined table and the split into folds contain study
+  identifiers and are not published, so the exact numbers cannot be reproduced from this repository alone.
 - **Only 58 studies show how the model agrees with experts during development.** A finding has 9 to 35 positive cases
   there, so its AUC is uncertain by 0.05 to 0.16 in the figure above.
 - **The submitted v2 had four of the five folds.** The five-fold version was sent only as a part of blends.

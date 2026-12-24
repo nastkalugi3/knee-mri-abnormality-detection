@@ -10,6 +10,17 @@ Society of North America, 2026. The [rules](https://www.kaggle.com/competitions/
 do not allow passing the data on. So the repository has no images, report texts, study identifiers, labels, folds or
 predictions for single studies, and a test checks this. It has only code and results averaged over many studies.
 
+## Training labels
+
+The labels of the 4,349 studies without an expert reading were not made in this project. They combine public tables in
+which language models read the reports. All of them were published on Kaggle as CC0 (public domain):
+
+- stevenleehans, [RSNA Knee LLM Report Labels](https://www.kaggle.com/datasets/stevenleehans/rsna-knee-llm-report-labels)
+- pilkwang, [RSNA Knee LLM-read report labels](https://www.kaggle.com/datasets/pilkwang/rsna-knee-llm-labels)
+- one more table, by lixin73 ([GPT-5.6-Sol labels](https://www.kaggle.com/datasets/lixin73/rsna-knee-llm-report-labels-sol56))
+  or by laymond ([Qwen2.5-32B weak labels](https://www.kaggle.com/datasets/laymond/rsna-knee-abnormality-qwen3-8b-weak-labels));
+  which of the two is not recorded
+
 ## Pretrained weights
 
 ImageNet weights from [timm](https://github.com/huggingface/pytorch-image-models), Apache-2.0 according to their
