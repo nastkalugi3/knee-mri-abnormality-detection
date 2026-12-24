@@ -20,7 +20,8 @@ ROOT = Path(__file__).resolve().parents[1]
 METRICS = ROOT / "reports" / "metrics"
 sys.path.insert(0, str(ROOT / "src"))
 
-from knee_stats import Interval, paired_difference  # noqa: E402
+from knee_common import LABELS  # noqa: E402
+from knee_stats import Interval, auc_interval, paired_difference  # noqa: E402
 
 log = logging.getLogger("tables")
 DOCUMENTS = {"README.md": "en", "README.ru.md": "ru", "docs/experiments.md": "en"}
@@ -102,6 +103,51 @@ def folds_table(lang: str) -> str:
     return markdown(WORDS[lang]["folds"], rows)
 
 
+def finding_scores() -> pd.DataFrame:
+    """v2 and v1 (16 epochs) for each finding: mean over the five folds, with intervals."""
+    table = pd.read_csv(METRICS / "findings.csv", dtype={"fold": str})
+    table = table[table["fold"].isin(FOLDS)].set_index(["model", "epochs", "finding"]).sort_index()
+    experts = pd.read_csv(METRICS / "expert_labels.csv", index_col="finding")
+    rows = []
+    for finding in LABELS:
+        old, new = table.loc[("v1", 16, finding)], table.loc[("v2", 10, finding)]
+        positive, studies = experts.loc[finding]
+        rows.append({"finding": finding, "val": new["val_auc"].mean(),
+                     "change": paired_difference(new["val_auc"].tolist(), old["val_auc"].tolist()),
+                     "better": int((new["val_auc"].to_numpy() > old["val_auc"].to_numpy()).sum()),
+                     "gold": auc_interval(new["gold_auc"].mean(), positive, studies - positive), "positive": positive})
+    return pd.DataFrame(rows).set_index("finding")
+
+
+def findings_table(lang: str) -> str:
+    """Where v2 is right and wrong: every finding against both kinds of labels."""
+    header = ["Finding", "Reports", "Change from v1 [95% CI]", "Folds better", "Experts [95% CI]", "Cases of 58"]
+    rows = []
+    for name, row in finding_scores().sort_values("gold", key=lambda c: c.str[0], ascending=False).iterrows():
+        low, high = (number(v, 2, lang) for v in row["gold"][1:])
+        cells = [name, number(row["val"], 3, lang), interval(row["change"], 3, lang), f"{row['better']} / 5",
+                 f"{number(row['gold'].value, 3, lang)} [{low}, {high}]", str(row["positive"])]
+        rows.append([cell.replace(" ", "\u00a0") for cell in cells])  # an interval stays on one line
+    return markdown(header, rows)
+
+
+def views_table(lang: str) -> str:
+    """Averaging the standard slice positions with shifted ones; shifts are fractions of the step between slices."""
+    table = pd.read_csv(METRICS / "shift_tta.csv")
+    header = ["Model", "Shifts", "Folds", "Change on validation", "95% CI by fold", "Change against experts",
+              "At least +0.001?"]
+    rows = []
+    for shifts, label in (("-0.33 +0.33", "±0.33"), ("-0.5 -0.33 -0.25 +0.25 +0.33 +0.5", "±0.25, ±0.33, ±0.5")):
+        for (model, epochs), part in table[table["shifts"] == shifts].groupby(["model", "epochs"]):
+            limits = "<br>".join(f"[{number(row.low, 4, lang)}, {number(row.high, 4, lang)}]" for row in part.itertuples())
+            gain = part["d_val_auc"].mean()
+            cells = [f"{model}, {WORDS[lang]['epochs'].format(epochs)}", label, ", ".join(map(str, part["fold"])),
+                     number(gain, 4, lang, sign=True), limits, number(part["d_gold_auc"].mean(), 4, lang, sign=True),
+                     WORDS[lang]["yes" if gain >= 0.001 else "no"]]
+            rows.append([cell.replace(" ", "\u00a0") for cell in cells])
+    return markdown(header, rows)
+
+
 def submissions_table(lang: str) -> str:
     """All 13 submissions with the share of own models."""
     table = pd.read_csv(METRICS / "submissions.csv")
@@ -128,8 +174,8 @@ def speed_table(lang: str) -> str:
     return markdown(header, [[value or "–" for value in row] for row in table.itertuples(index=False)])
 
 
-TABLES = {"cv": cv_table, "folds": folds_table, "submissions": submissions_table, "overfit": overfit_table,
-          "speed": speed_table}
+TABLES = {"cv": cv_table, "folds": folds_table, "findings": findings_table, "views": views_table,
+          "submissions": submissions_table, "overfit": overfit_table, "speed": speed_table}
 
 
 def fill(text: str, lang: str) -> str:

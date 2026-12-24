@@ -26,7 +26,7 @@ import demo_synthetic  # noqa: E402
 import knee_pre  # noqa: E402
 import knee_synth  # noqa: E402
 from knee_common import LABELS  # noqa: E402
-from make_tables import METRICS, MODELS, fold_scores, number  # noqa: E402
+from make_tables import METRICS, MODELS, finding_scores, fold_scores, number  # noqa: E402
 
 log = logging.getLogger("figures")
 FIGURES = ROOT / "reports" / "figures"
@@ -50,6 +50,12 @@ TEXT = {
         "fold_title": "Longer training and then the second model each improved all five folds",
         "fold_note": "ROC-AUC on the held-out fold, labels from radiology reports; grey: single folds, blue: mean",
         "variants": ["v1, 10 epochs", "v1, 16 epochs", "v2, 10 epochs"], "fold": "fold {}", "mean": "mean",
+        "find_title": "Synovitis: fine against reports, weakest against experts",
+        "find_note": "ROC-AUC by finding, v2, mean of 5 folds. Line: 95% interval, wide because experts labelled 58 studies",
+        "experts": "against experts", "reports": "against labels from reports", "positive": "cases\namong 58",
+        "findings": ["ACL injury", "MCL injury", "Medial meniscus tear", "Lateral meniscus tear", "Medial osteoarthritis",
+                     "Lateral osteoarthritis", "Osteoarthritis behind the kneecap", "Effusion", "Synovitis", "Baker's cyst",
+                     "Bone contusion", "Fracture"],
         "ori_title": "Files come in any orientation; the model always sees a knee the same way",
         "ori_note": "Synthetic images of a right and a left knee with the same two findings (wide and narrow stripes)",
         "right": "Right knee", "left": "Left knee", "raw": "as stored", "fixed": "as the model sees it",
@@ -68,6 +74,12 @@ TEXT = {
         "fold_title": "И более долгое обучение, и вторая модель улучшили все пять фолдов",
         "fold_note": "ROC-AUC на отложенном фолде, метки из заключений; серое: отдельные фолды, синее: среднее",
         "variants": ["v1, 10 эпох", "v1, 16 эпох", "v2, 10 эпох"], "fold": "фолд {}", "mean": "среднее",
+        "find_title": "Синовит: против заключений хорошо, против экспертов хуже всего",
+        "find_note": "ROC-AUC по находкам, v2, среднее 5 фолдов. Линия: 95% интервал, экспертных исследований всего 58",
+        "experts": "против экспертов", "reports": "против меток из заключений", "positive": "случаев\nиз 58",
+        "findings": ["Передняя крестообразная связка", "Внутренняя боковая связка", "Внутренний мениск", "Наружный мениск",
+                     "Артроз внутреннего отдела", "Артроз наружного отдела", "Артроз за надколенником", "Выпот", "Синовит",
+                     "Киста Бейкера", "Ушиб кости", "Перелом"],
         "ori_title": "Файлы приходят в любой ориентации, а модель всегда видит колено одинаково",
         "ori_note": "Синтетические снимки правого и левого колена с одними и теми же находками: широкие и узкие полосы",
         "right": "Правое колено", "left": "Левое колено", "raw": "в файле", "fixed": "на входе модели",
@@ -167,6 +179,39 @@ def folds(lang: str) -> None:
     save(fig, "folds", lang)
 
 
+def findings(lang: str) -> None:
+    """Every finding against the labels of experts (with intervals) and against the labels from reports."""
+    text = TEXT[lang]
+    table = finding_scores()
+    table["name"] = text["findings"]
+    table = table.iloc[np.argsort([-row.value for row in table["gold"]])].reset_index(drop=True)
+    y = np.arange(len(table))
+    fig, ax = plt.subplots(figsize=(8.4, 5.2))
+    fig.subplots_adjust(left=0.31, right=0.90, top=0.78, bottom=0.07)
+    ax.hlines(y, [g.low for g in table["gold"]], [g.high for g in table["gold"]], color=ACCENT, lw=2.4, alpha=0.45, zorder=2)
+    reports = ax.scatter(table["val"], y, s=52, facecolor=SURFACE, edgecolor=OTHER, lw=1.8, zorder=3)
+    experts = ax.scatter([g.value for g in table["gold"]], y, s=64, color=ACCENT, edgecolor=SURFACE, lw=1.2, zorder=4)
+    for i, row in table.iterrows():
+        ax.text(-0.02, i, row["name"], transform=ax.get_yaxis_transform(), ha="right", va="center")
+        ax.text(1.085, i, str(row["positive"]), transform=ax.get_yaxis_transform(), ha="right", va="center", color=MUTED,
+                fontsize=9.5)
+    ax.text(1.085, -0.75, text["positive"], transform=ax.get_yaxis_transform(), ha="right", va="bottom", color=MUTED,
+            fontsize=8.5, linespacing=1.15)
+    ax.set_ylim(len(table) - 0.4, -0.7)
+    ax.set_xlim(0.62, 1.004)
+    ax.set_xticks(np.arange(0.65, 1.001, 0.05))
+    ax.xaxis.set_major_formatter(lambda v, _: number(v, 2, lang))
+    ax.set_yticks([])
+    ax.grid(axis="x", color=GRID, lw=0.8)
+    ax.set_axisbelow(True)
+    ax.tick_params(length=0)
+    ax.spines[:].set_visible(False)
+    fig.legend([experts, reports], [text["experts"], text["reports"]], loc="upper left", bbox_to_anchor=(0.0, 0.900), ncol=2,
+               frameon=False, fontsize=9.5, handletextpad=0.4, columnspacing=2.0)
+    title(fig, text["find_title"], text["find_note"], left=0.015)
+    save(fig, "findings", lang)
+
+
 def orientation(lang: str, seed: int = 1) -> None:
     """Centre slices of a synthetic right and left knee: as stored in the files and after canonicalisation."""
     text = TEXT[lang]
@@ -209,6 +254,7 @@ def main() -> None:
     for lang in TEXT:
         submissions(lang)
         folds(lang)
+        findings(lang)
         orientation(lang)
 
 

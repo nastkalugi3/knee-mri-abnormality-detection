@@ -6,7 +6,7 @@ import pandas as pd
 import pytest
 
 import build_kaggle_dataset
-import collect_logs
+import collect_results
 import make_tables
 from knee_common import LABELS, file_sha256
 
@@ -43,13 +43,51 @@ def test_kaggle_folder_is_not_built_from_tables_of_different_studies(tables):
         build_kaggle_dataset.build("v1", tables / "l.csv", tables / "f.csv", tables / "out")
 
 
-def test_log_parser_assigns_every_epoch_to_its_fold():
-    first = "[epoch 2/10] train 0.5607 val 0.5835 valAUC 0.7219 goldAUC 0.7341 258 img/s mem 5.02 GB epoch 450s"
-    second = "[epoch 1/10] train 0.4 val nan valAUC nan goldAUC 0.8 101 img/s wait 0.00 mem 7.9 GB epoch 1100s"
-    log = f"[ 1080s] fold 1 running=False: {first} | [guard] stop\n[ 40.0 min] GPU0: f3: [train] | f-1: {second}"
-    found = collect_logs.parse_log(log)
-    assert found == {("1", 2): ["0.5607", "0.5835", "0.7219", "0.7341", "258", "5.02", "450"],
-                     ("-1", 1): ["0.4", "nan", "nan", "0.8", "101", "7.9", "1100"]}
+def test_results_are_read_from_both_kinds_of_notebook_output(tmp_path):
+    epochs = pd.DataFrame({"epoch": [1, 2], "train_loss": [0.6, 0.5], "val_loss": [0.6, 0.55], "epoch_s": [600, 450],
+                           "max_mem_gb": 5.0, "val_auc_macro": [0.7, 0.8], "gold_auc_macro": [0.7, 0.9]})
+    for name in LABELS:
+        epochs[f"val_auc_{name}"], epochs[f"gold_auc_{name}"] = [0.7, 0.8], [0.7, 0.9]
+    for folder in ("first", "second"):
+        (tmp_path / folder).mkdir()
+    epochs.assign(img_s=250.4).to_csv(tmp_path / "first" / "fold0_log.csv", index=False)
+    epochs.assign(img_s_wall=100.6).to_csv(tmp_path / "second" / "fold-1_log.csv", index=False)
+    final = {"final_ema_kinfer": {"val_auc": {}, "gold_auc": dict.fromkeys(LABELS, 0.95)}}
+    (tmp_path / "second" / "fold-1_result.json").write_text(json.dumps(final))
+    curves, findings = collect_results.collect(tmp_path, {"first": ("v1", 2, [0]), "second": ("v2", 2, [-1])})
+    assert curves["fold"].tolist() == ["0", "0", "all", "all"]
+    assert curves["images_per_s"].tolist() == [250, 250, 101, 101] and curves["minutes"].tolist() == [10, 7.5, 10, 7.5]
+    v1, v2 = findings[findings["model"] == "v1"], findings[findings["model"] == "v2"]
+    assert v1["finding"].tolist() == LABELS and set(v1["val_auc"]) == {0.8} and set(v1["gold_auc"]) == {0.9}
+    assert v2["val_auc"].isna().all() and set(v2["gold_auc"]) == {0.95}  # trained on everything: no held-out fold
+
+
+def test_gain_of_shifted_views_is_counted_from_the_standard_view(tmp_path):
+    def views(shifts, val, gold):
+        return {"shifts": shifts, "val_macro": val, "gold_infold_macro": gold, "val_delta_boot": {"lo": -0.01, "hi": 0.03}}
+
+    sets = {"baseline": views([], 0.80, 0.90), "tta_pm0.5": views([-0.5, 0.5], 0.81, 0.88)}
+    (tmp_path / "run").mkdir()
+    (tmp_path / "run" / "tta_fold3.json").write_text(
+        json.dumps({"epochs": 10, "n_val": 100, "n_gold_infold": 12, "sets": sets}))
+    table = collect_results.collect_views(tmp_path, {"run": ("v1", [3])})
+    assert table.to_dict("records") == [{"model": "v1", "epochs": 10, "fold": 3, "n_val": 100, "n_gold": 12,
+                                         "shifts": "-0.5 +0.5", "d_val_auc": 0.01, "low": -0.01, "high": 0.03,
+                                         "d_gold_auc": -0.02}]
+
+
+def test_result_files_agree_with_each_other():
+    key = ["model", "epochs", "fold"]
+    scores = pd.read_csv(make_tables.METRICS / "cv_results.csv", dtype={"fold": str}).set_index(key).sort_index()
+    findings = pd.read_csv(make_tables.METRICS / "findings.csv", dtype={"fold": str})
+    assert findings.groupby(key)["finding"].agg(lambda names: names.tolist() == LABELS).all()
+    means = findings.groupby(key)[["val_auc", "gold_auc"]].mean()
+    assert means.index.equals(scores.index)
+    pd.testing.assert_frame_equal(means, scores[["val_auc", "gold_auc"]], atol=1.01e-4, rtol=0)
+    curves = pd.read_csv(make_tables.METRICS / "training_curves.csv", dtype={"fold": str})
+    assert (curves.groupby(key)["epoch"].agg(list).map(len) == scores.index.get_level_values("epochs")).all()
+    experts = pd.read_csv(make_tables.METRICS / "expert_labels.csv", index_col="finding")
+    assert experts.index.tolist() == LABELS and set(experts["studies"]) == {58} and experts["positive"].sum() == 240
 
 
 def test_documents_show_the_numbers_of_the_result_files():
