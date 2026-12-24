@@ -5,8 +5,8 @@
 [Русская версия](README.ru.md) · Author: Anastasia Kalugina · Code: MIT
 
 A knee MRI is a few hundred images, and a radiologist looks for a dozen different problems in them. This project
-trains neural networks that give the probability of 12 findings: torn ligaments and menisci, osteoarthritis, fluid,
-cysts, bruises and fractures. It is my work in the Kaggle competition
+trains neural networks that give the probability of 12 findings: injured ligaments, torn menisci, osteoarthritis,
+fluid, cysts, bruises and fractures. It is my work in the Kaggle competition
 [RSNA Knee Abnormality Detection](https://www.kaggle.com/competitions/rsna-knee-abnormality-detection) (2026).
 
 The catch: experts labelled only 58 of the 4,407 training studies. For the rest there is just the text of the report.
@@ -75,6 +75,21 @@ studies stay in one fold, the 58 studies never enter training, and no epoch was 
   public blend they changed nothing (0.931–0.932): probably they repeat its mistakes, because all of them learned from
   the same reports.
 
+## Where the model is right and where it is wrong
+
+![Findings](reports/figures/findings.png)
+
+- **Close to the experts on six findings:** Baker's cyst, effusion, bone contusion, ACL injury, medial meniscus tear,
+  medial osteoarthritis. The AUC is 0.95 or more, although against reports the same findings score 0.86–0.92.
+- **Synovitis is the weakest point.** The network learned how reports speak about it (0.87), and experts see it
+  differently (0.77). v2 did not help here, so what is needed is most likely better labels and not a larger network.
+- **Osteoarthritis behind the kneecap and on the lateral side** stays at 0.82–0.84 on both scales. Reports seldom
+  mention mild changes there.
+- **These three findings make up half of the shortfall.** If they worked like the other nine, the average against
+  experts would be 0.94 instead of 0.91. That is where the next work should go.
+
+There are only 58 such studies, so the intervals are wide and the order of neighbouring findings means little.
+
 ## What I learned
 
 **Check that the network can learn 16 studies by heart before training on 4,000.** My first network could not. Four
@@ -95,8 +110,8 @@ The full list, including what did not work, is in [docs/experiments.md](docs/exp
 ## What it could be used for
 
 Ranking is the strength of such a model: put studies with a likely finding at the top of the queue, or show a doctor
-the reports that disagree with the images. It is not a diagnosis. The probabilities are not calibrated, no working
-thresholds were chosen, and nothing was tested in a clinic.
+the reports that disagree with the images. I would leave the three weak findings out of such a list. It is not a
+diagnosis. The probabilities are not calibrated, no working thresholds were chosen, and nothing was tested in a clinic.
 
 ## Limitations
 

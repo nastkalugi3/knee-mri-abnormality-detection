@@ -28,9 +28,56 @@ experts. The metric is ROC-AUC averaged over 12 findings.
   weights), and they were not switched off one by one. The gain belongs to the package; which part earned it is
   unknown.
 - Fold 1 is the hardest for every model, 0.01 to 0.05 below the others. The training notebook of v2 sets a target of
-  0.86; fold 1 missed it by 0.005.
+  0.86; fold 1 missed it by 0.005. Section 2 shows which findings cause this.
 
-## 2. The first model did not learn
+## 2. Where the model is right and where it is wrong
+
+<!-- table:findings -->
+| Finding | Reports | Change from v1 [95% CI] | Folds better | Experts [95% CI] | Cases of 58 |
+| --- | --- | --- | --- | --- | --- |
+| Baker's | 0.919 | +0.006 [−0.013, 0.025] | 4 / 5 | 0.977 [0.92, 1.00] | 12 |
+| Medial OA | 0.882 | +0.022 [0.001, 0.044] | 5 / 5 | 0.975 [0.92, 1.00] | 15 |
+| Effusion | 0.856 | +0.011 [−0.009, 0.032] | 5 / 5 | 0.960 [0.91, 1.00] | 35 |
+| ACL | 0.863 | −0.001 [−0.030, 0.029] | 3 / 5 | 0.955 [0.89, 1.00] | 24 |
+| Contusion | 0.890 | +0.016 [−0.003, 0.035] | 5 / 5 | 0.954 [0.89, 1.00] | 19 |
+| Medial Meniscus | 0.914 | +0.008 [−0.017, 0.033] | 3 / 5 | 0.953 [0.89, 1.00] | 26 |
+| MCL | 0.818 | −0.004 [−0.034, 0.026] | 2 / 5 | 0.926 [0.80, 1.00] | 9 |
+| Fracture | 0.906 | +0.009 [−0.016, 0.034] | 3 / 5 | 0.903 [0.80, 1.00] | 18 |
+| Lateral Meniscus | 0.881 | +0.026 [−0.017, 0.069] | 4 / 5 | 0.867 [0.76, 0.97] | 23 |
+| PF OA | 0.838 | +0.006 [−0.014, 0.026] | 3 / 5 | 0.838 [0.72, 0.95] | 21 |
+| Lateral OA | 0.822 | +0.021 [−0.012, 0.054] | 5 / 5 | 0.825 [0.67, 0.98] | 11 |
+| Synovitis | 0.872 | +0.013 [−0.043, 0.069] | 3 / 5 | 0.771 [0.65, 0.89] | 27 |
+<!-- /table:findings -->
+
+![Findings](../reports/figures/findings.png)
+
+All numbers are for v2. "Reports" is the mean of the five held-out folds, "Experts" the mean of the five fold models on
+the 58 studies; the change is counted from v1 with 16 epochs. The intervals against experts follow from the number of
+cases alone (Hanley–McNeil). They are wide, so the order of neighbouring findings means little.
+
+- **Six findings reach 0.95 against experts:** Baker's cyst, medial osteoarthritis, effusion, ACL, contusion and medial
+  meniscus. Against reports the same findings score only 0.86 to 0.92, so a part of what looks like errors of the model
+  is probably errors of the labels. The second-place team measured this for the labels themselves: effusion read from
+  the text agrees with experts at an AUC of 0.81, read by a language model that also sees the images at 0.98
+  ([write-up](https://www.kaggle.com/competitions/rsna-knee-abnormality-detection/writeups/2nd-place-gold-solution-vision-llm-soft-labels-an)).
+- **Synovitis goes the other way:** 0.87 against reports, 0.77 against experts, and it is like that in every version.
+  The network learned how reports speak about synovitis. The fifth-place team found that a public table of labels had
+  no answer for 84% of the studies here. Where synovitis was only inferred from an effusion, experts confirmed 38% of
+  the cases, where the report named it, 65%
+  ([write-up](https://www.kaggle.com/competitions/rsna-knee-abnormality-detection/writeups/5th-place-solution)).
+  v2 did not help (0.765 → 0.771), so a larger network alone is unlikely to be the answer.
+- **Osteoarthritis behind the kneecap (PF OA) and on the lateral side is weak on both scales,** 0.82 to 0.84. Reports
+  seldom mention mild changes there: behind the kneecap they state 2 of the 21 cases that experts marked (second place).
+- **These three findings make up half of the shortfall against experts.** If they worked like the other nine, the mean
+  would be 0.94 instead of 0.91.
+- **What v2 improved:** the lateral meniscus (+0.026), medial and lateral osteoarthritis (+0.022 and +0.021), contusion
+  (+0.016). Nothing changed for the two ligaments. Only the interval for medial osteoarthritis stays above zero, and
+  among twelve findings one such interval can turn up by chance.
+- **Why fold 1 is hard:** four findings, namely the ACL (0.80 against 0.88 on the other folds), PF OA (0.79 against
+  0.85), lateral osteoarthritis (0.78 against 0.83) and fracture (0.87 against 0.92). The same four lose the most in v1,
+  so it is a property of these studies and not a training accident. What makes them different is not recorded here.
+
+## 3. The first model did not learn
 
 Before training on everything, a network should be able to learn a handful of studies by heart. If it cannot, the
 pipeline has an error, and a full training run would only hide it behind a mediocre score. The pass mark is a loss
@@ -59,14 +106,14 @@ without warm-up. The full training starts with an epoch of warm-up and learned w
 The same test for v2 failed at 200 steps while the loss was still falling (0.20). With 400 steps it passed. That was
 a limit of the test, not an error in the model.
 
-## 3. A safeguard that was too strict
+## 4. A safeguard that was too strict
 
 Training stops after two epochs if the network does no better than constant predictions. In the first full run this
 stopped fold 1 at a loss of 0.5607 against 0.5704, although its validation AUC was already 0.72 and rising: the first
 version of the rule demanded more progress than a healthy run makes in two epochs. Now it fires only when the loss is
 above the constant one. The repeated fold trained to the end.
 
-## 4. Another backbone
+## 5. Another backbone
 
 v2 with `eca_nfnet_l0` instead of ConvNeXt-Tiny on folds 0 and 1: 0.8749 and 0.8559 against 0.8760 and 0.8552. On the
 58 studies 0.915 and 0.920 against 0.912 and 0.913, which is within noise. The other three folds were not trained.
@@ -88,22 +135,30 @@ Speed and memory on one T4, windows of three slices, 6 per series in training an
 At 384 px training is 1.6 times slower than at 320 px, and ConvNeXt-Small is 1.8 times slower than Tiny. The models
 were trained with Tiny at 320 px: about 3.2 hours per fold on one free T4.
 
-## 5. Averaging several views at inference
+## 6. Averaging several views at inference
 
-| Views | Change on validation | Change on the 58 studies | Decision |
-|---|---|---|---|
-| Slice positions shifted by ±0.5 slice step, v1 10 epochs, folds 1 and 2 | +0.0006 | −0.0001 (27 studies) | not used |
-| Six shifts from −0.5 to +0.5, v1 16 epochs, folds 0 and 1 | +0.0014 | +0.012 (24 studies) | used in two blends of 10 October |
+The network sees the same study again with the slice positions moved by a fraction of the step between slices, and the
+predictions are averaged.
 
-The notebook sets the rule: use it if validation gains at least 0.001. These are the best of several sets of shifts,
-so even the small gains are flattering, and +0.012 rests on 24 studies and is noise. Every extra view costs another
-pass of the network, so v2 went without them.
+<!-- table:views -->
+| Model | Shifts | Folds | Change on validation | 95% CI by fold | Change against experts | At least +0.001? |
+| --- | --- | --- | --- | --- | --- | --- |
+| v1, 10 epochs | ±0.33 | 1, 2 | +0.0003 | [−0.0009, 0.0010]<br>[−0.0001, 0.0013] | −0.0027 | **no** |
+| v1, 16 epochs | ±0.33 | 0, 1 | +0.0011 | [0.0006, 0.0024]<br>[−0.0003, 0.0018] | +0.0094 | yes |
+| v1, 10 epochs | ±0.25, ±0.33, ±0.5 | 1, 2 | +0.0005 | [−0.0009, 0.0014]<br>[0.0001, 0.0018] | −0.0004 | **no** |
+| v1, 16 epochs | ±0.25, ±0.33, ±0.5 | 0, 1 | +0.0014 | [0.0007, 0.0030]<br>[−0.0005, 0.0023] | +0.0119 | yes |
+<!-- /table:views -->
+
+The notebook sets the rule: use it if validation gains at least 0.001. With 16 epochs the averaging just passed and went
+into two blends of 10 October, with 10 epochs it did not. The gain is small: the step from v1 to v2 brought about ten
+times more. The change against experts rests on 24 to 27 studies and is noise. Every extra view costs another pass of the
+network, so v2 went without them. All eleven sets are in [`shift_tta.csv`](../reports/metrics/shift_tta.csv).
 
 A mirrored view (left and right exchanged, medial and lateral labels swapped back) was also run for v2 on all folds.
 It is switched off in the submission: the preprocessing already turns every knee into the same side, so the network
-never saw a mirror image. The scores of that run were saved only to files on Kaggle and are not listed here.
+never saw a mirror image. That run saved predictions for single studies and no score, so there is no number to show.
 
-## 6. All 13 submissions
+## 7. All 13 submissions
 
 <!-- table:submissions -->
 | Submission | Own share | Public (~30%) | Private (~70%) |
@@ -137,7 +192,7 @@ never saw a mirror image. The scores of that run were saved only to files on Kag
 "v2 (6 models)" is the five folds and one model trained on all 4,349 studies. The public models are described in
 [NOTICE.md](../NOTICE.md).
 
-## 7. Compared with the winners
+## 8. Compared with the winners
 
 The first place has 0.960 on the private part. All five best teams built their labels from the images and not only
 from the reports, and the fourth one measured what this gives with the network unchanged.
@@ -154,10 +209,11 @@ Why reports are weak labels: on the 58 studies the experts mark 240 findings, th
 21 against 2 ([2nd place](https://www.kaggle.com/competitions/rsna-knee-abnormality-detection/writeups/2nd-place-gold-solution-vision-llm-soft-labels-an)).
 A radiologist writes down what matters for the patient, not every mild change.
 
-## 8. What to do next, in this order
+## 9. What to do next, in this order
 
 1. **Labels.** Calibrate the report labels on the 58 studies (inside the folds), then have a vision model read the
-   images of the training studies. For other teams these steps were worth about +0.01 and +0.03.
+   images of the training studies. For other teams these steps were worth about +0.01 and +0.03. Start with synovitis,
+   PF OA and lateral osteoarthritis: they make up half of the shortfall against experts.
 2. **Switch the parts of v2 off one at a time** on two folds, to know what is worth keeping.
 3. **Crops around the joint,** worth 0.001 to 0.003 per step for the winners.
 4. **Different models in the blend,** not more copies of the same one.
