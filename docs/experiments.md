@@ -222,7 +222,11 @@ A radiologist writes down what matters for the patient, not every mild change.
 1. **Labels.** Calibrate the report labels on the 58 studies (inside the folds), then have a vision model read the
    images of the training studies. For other teams these steps were worth about +0.01 and +0.03. Start with synovitis,
    PF OA and lateral osteoarthritis: they make up half of the shortfall against experts.
-2. **Switch the parts of v2 off one at a time** on two folds, to know what is worth keeping.
-3. **Crops around the joint,** worth 0.001 to 0.003 per step for the winners. Start with the ligaments: their labels are
+2. **Starting weights learned from medical images.** Another team replaced ImageNet by
+   [RadImageNet](https://github.com/BMEII-AI/RadImageNet) in the same ResNet-50 and gained about 0.02, on both
+   leaderboards too ([repository](https://github.com/BoualamHamza/rsna-knee-abnormality-detection)). Its models score
+   slightly below v2, so the gain may be smaller here.
+3. **Switch the parts of v2 off one at a time** on two folds, to know what is worth keeping.
+4. **Crops around the joint,** worth 0.001 to 0.003 per step for the winners. Start with the ligaments: their labels are
    already good, so there the network is what holds the score back.
-4. **Different models in the blend,** not more copies of the same one.
+5. **Different models in the blend,** not more copies of the same one.
