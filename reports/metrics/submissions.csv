@@ -1,0 +1,14 @@
+date,kind,own_share,description,public_auc,private_auc
+2026-10-10,own,1.0,"v1, 10 epochs, 5 folds",0.919,0.902
+2026-10-10,blend,0.4,v1 10 epochs 0.4 + goodpjw2008 reader 0.6,0.936,0.921
+2026-10-10,blend,0.15,v1 10 epochs 0.15 + public blend (nartaa Raptor and reader) 0.85,0.949,0.931
+2026-10-10,blend,0.4,v1 16 epochs with shift TTA 0.4 + reader 0.6,0.938,0.924
+2026-10-10,blend,0.15,v1 16 epochs with shift TTA 0.15 + public blend 0.85,0.949,0.932
+2026-10-14,own,1.0,"v2, folds 0-3",0.929,0.918
+2026-10-14,blend,0.6,v2 (4 models) 0.4 + v1 0.2 + reader 0.4,0.938,0.925
+2026-10-14,blend,0.3,v2 (4 models) 0.2 + v1 0.1 + public blend 0.7,0.948,0.932
+2026-10-15,blend,0.6,v2 (6 models) 0.4 + v1 0.2 + reader 0.4,0.939,0.926
+2026-10-15,blend,0.3,v2 (6 models) 0.2 + v1 0.1 + public blend 0.7,0.948,0.932
+2026-10-17,blend,0.2,v2 0.2 + nartaa S6 0.6 + reader 0.2,0.95,0.937
+2026-10-17,blend,0.15,v2 0.15 + nartaa Raptor 0.45 + nartaa S6 0.40,0.953,0.938
+2026-10-17,public,0.0,"fork of heliosli's public notebook, no own model inside",0.958,0.942

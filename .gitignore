@@ -10,6 +10,8 @@ folds.csv
 labels*.csv
 submission*.csv
 blobs_*.bin
+# ... except the summary metrics, which describe no single study
+!reports/metrics/*.csv
 
 # Model weights
 weights/

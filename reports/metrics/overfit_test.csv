@@ -1,0 +1,10 @@
+model,run,studies,steps,head_lr,windows,precision,final_loss,passed
+v1,knee-train version 1,16,60,,8,fp16,0.638,no
+v1,knee-train version 2,16,100,,8,fp16,0.662,no
+v1,knee-train version 3,16,60,0.001,8,fp32,0.672,no
+v1,knee-train version 3,16,60,0.001,2,fp16,0.660,no
+v1,knee-train version 3,16,60,0.001,2,fp32,0.656,no
+v1,knee-train version 3,16,60,0.0003,8,fp16,0.018,yes
+v1,knee-train version 4,16,100,0.0003,8,fp16,0.005,yes
+v2,knee-train-v2 version 1,32,200,0.0003,6,fp16,0.202,no
+v2,knee-train-v2 version 2,32,400,0.0003,6,fp16,0.010,yes

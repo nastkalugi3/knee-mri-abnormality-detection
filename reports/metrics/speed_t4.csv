@@ -1,0 +1,8 @@
+backbone,resolution,studies_per_batch,train_images_per_s,train_gpu_memory_gb,inference_images_per_s
+convnext_tiny.fb_in22k_ft_in1k,320,2,111.3,7.80,271.8
+convnext_tiny.fb_in22k_ft_in1k,384,2,69.4,,
+convnext_small.fb_in22k_ft_in1k,320,2,61.8,,
+eca_nfnet_l0.ra2_in1k,320,2,119.6,12.92,351.4
+tf_efficientnetv2_s.in21k_ft_in1k,320,2,118.7,9.90,370.8
+caformer_s18.sail_in22k_ft_in1k,320,1,57.6,7.81,173.6
+caformer_s18.sail_in22k_ft_in1k,320,2,out of memory,,
