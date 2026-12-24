@@ -83,7 +83,8 @@ studies stay in one fold, the 58 studies never enter training, and no epoch was 
   medial osteoarthritis. The AUC is 0.95 or more, although against reports the same findings score 0.86–0.92. On
   average the network (0.91) is no worse than the label tables it learned from (0.83–0.89).
 - **Synovitis is the weakest point, and the labels are the likely reason.** In 84% of the studies the report does not
-  mention it, so most of its labels are a guess. The network repeats them well (0.87), and experts disagree (0.77).
+  mention it, so most of its labels are a guess. The network repeats them well (0.87) but disagrees with the experts
+  (0.77).
 - **Osteoarthritis behind the kneecap and on the lateral side** stays at 0.82–0.84 on both scales. Reports seldom
   mention mild changes there.
 - **These three findings make up half of the shortfall.** If they worked like the other nine, the average against
