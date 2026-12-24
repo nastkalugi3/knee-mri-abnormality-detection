@@ -1,0 +1,34 @@
+# Competition data and everything derived from single studies stays out of the repository
+data/
+cache/
+runs/
+*.dcm
+*.parquet
+*_oof.csv
+*_tta.csv
+folds.csv
+labels*.csv
+submission*.csv
+blobs_*.bin
+
+# Model weights
+weights/
+*.pt
+*.pth
+*.safetensors
+
+# Secrets
+.env
+kaggle.json
+
+# Python and tools
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.ipynb_checkpoints/
+.pytest_cache/
+.ruff_cache/
+.idea/
+.vscode/
+.DS_Store
