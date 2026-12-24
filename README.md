@@ -29,17 +29,18 @@ The catch: experts labelled only 58 of the 4,407 training studies. For the rest 
 
 ```mermaid
 flowchart LR
-    A["DICOM files<br>3 to 5 series per knee"] --> B["Same view for every knee<br>slice order, left or right,<br>0.4 mm per pixel"]
-    B --> C["2D network on windows<br>of 3 neighbouring slices"]
-    C --> D["Attention over all windows,<br>separate for each finding"]
-    D --> E["12 probabilities,<br>mean of the fold models"]
-    B -. "same code and same checksum<br>in training and in the test" .-> F[("Image cache")]
-    F -. training .-> C
+    A["DICOM files,<br>3–5 series"] --> B["Same view<br>of every knee"]
+    B -- test --> C["2D network on<br>3 neighbouring<br>slices"]
+    B --> F[("Image cache")]
+    F -- training --> C
+    C --> D["Attention<br>for each<br>finding"]
+    D --> E["12 probabilities"]
 ```
 
 **One view for every knee.** Scanners store slices in any order and orientation, and a left knee is a mirror image of
 a right one. Four of the 12 findings differ only in the side, so a wrong orientation would mix up their labels. The
-code uses the geometry stored in the files. All 24,371 series were read without an error.
+code uses the geometry stored in the files. The tags of all 24,371 series and the 588,683 images of the cache were read
+without an error.
 
 ![Orientation](reports/figures/orientation.png)
 
@@ -59,9 +60,9 @@ Details and reasons are in [docs/design.md](docs/design.md).
 <!-- table:cv -->
 | Model | ROC-AUC on 5 held-out folds, mean ± SD | Change from the row above [95% CI] | Folds improved | 58 expert-labelled studies | Private leaderboard |
 | --- | --- | --- | --- | --- | --- |
-| v1: ConvNeXt-Nano, 3 series, mean and max over slices, 10 epochs | 0.852 ± 0.021 | – | – | 0.889 | 0.902 |
-| v1: ConvNeXt-Nano, 3 series, mean and max over slices, 16 epochs | 0.860 ± 0.016 | +0.008 [−0.002, 0.018] | 5 / 5 | 0.893 | not submitted alone |
-| v2: ConvNeXt-Tiny, 5 series, 0.4 mm pixels, attention per finding, 10 epochs | 0.872 ± 0.011 | +0.011 [0.000, 0.022] | 5 / 5 | 0.909 | 0.918 |
+| v1, 10 epochs | 0.852 ± 0.021 | – | – | 0.889 | 0.902 |
+| v1, 16 epochs | 0.860 ± 0.016 | +0.008 [−0.002, 0.018] | 5 / 5 | 0.893 | not submitted alone |
+| v2, 10 epochs | 0.872 ± 0.011 | +0.011 [0.000, 0.022] | 5 / 5 | 0.909 | 0.918 |
 <!-- /table:cv -->
 
 Folds are scored against labels from reports, the 58 studies and the leaderboard against labels of experts. Related
@@ -112,17 +113,17 @@ Python 3.13; versions are those of the Kaggle image on which the models were tra
 
 ```bash
 pip install -r requirements-dev.txt
-python scripts/demo_synthetic.py --model v2   # DICOM -> cache -> training -> prediction, no data needed
+python scripts/demo_synthetic.py --model v2   # from DICOM to predictions, no data needed
 pytest -q                                     # about a minute
 ```
 
 On the synthetic knees both models should reach a macro AUC of about 0.9; 0.5 means guessing. To train on the real
-data, join the competition and use the [notebooks](notebooks/README.md).
+data, get them on the competition page and use the [notebooks](notebooks/README.md).
 
 ```
 src/         knee_*.py: v1 and shared code; knee2_*.py: v2; knee_blend.py, knee_stats.py
 notebooks/   11 Kaggle notebooks: environment check, cache, training, submission, extra checks
-scripts/     demo_synthetic.py, build_kaggle_dataset.py, collect_logs.py, make_tables.py, make_figures.py
+scripts/     demo on synthetic knees, folder for Kaggle, tables and figures of the documents
 tests/       orientation, decoding, broken files, cache against DICOM, damaged submissions
 reports/     metrics of all runs (csv) and figures
 docs/        design.md: how it works and why; experiments.md: what was tried

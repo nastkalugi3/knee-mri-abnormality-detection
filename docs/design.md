@@ -47,8 +47,8 @@ In the 4,407 studies 1,243 of 22,035 v2 slots (5.6%) hold a substitute.
 The files use four encodings: uncompressed explicit and implicit, JPEG Lossless and JPEG 2000. `pydicom` picks
 its default decoder; if it fails, GDCM, pylibjpeg, Pillow and SimpleITK are tried in turn. The decoders are
 installed from an offline dataset. A slice that cannot be read is skipped and recorded, a series fails only when
-nothing in it is readable. In the real data all 24,371 series were read without an error, and the tests check
-on synthetic files that all four encodings give back the same pixels.
+nothing in it is readable. In the real data the tags of all 24,371 series and the pixels of all cached slices were
+read without an error, and the tests check on synthetic files that all four encodings give back the same pixels.
 
 ### 2.3 Canonical orientation
 
@@ -126,7 +126,7 @@ its own series and slices.
 | Batch | 4 studies, gradients of 2 batches summed | 2 studies, gradients of 4 batches summed |
 | Augmentation | rotation, scale, shift, brightness, contrast, gamma: one draw per series; in 10% of cases a series is left out | the same kinds, computed on the GPU |
 | Weights used | last epoch | moving average (EMA) with a half-life of half an epoch |
-| Time on one T4 | 7.7 minutes per epoch | 18 minutes per epoch, about 3.2 hours per fold |
+| Time on one T4 | 8 minutes per epoch, about 2 hours per fold (16 epochs) | 19 minutes per epoch, about 3.2 hours per fold |
 
 The last epoch is always used. No epoch, threshold or weight was chosen on the validation fold, so its score is
 not inflated by selection.

@@ -28,8 +28,6 @@ FOLDS = ["0", "1", "2", "3", "4"]
 MODELS = [("v1", 10), ("v1", 16), ("v2", 10)]
 WORDS = {
     "en": {
-        "v1": "v1: ConvNeXt-Nano, 3 series, mean and max over slices",
-        "v2": "v2: ConvNeXt-Tiny, 5 series, 0.4 mm pixels, attention per finding",
         "epochs": "{} epochs",
         "cv": ["Model", "ROC-AUC on 5 held-out folds, mean ± SD", "Change from the row above [95% CI]", "Folds improved",
                "58 expert-labelled studies", "Private leaderboard"],
@@ -39,8 +37,6 @@ WORDS = {
         "yes": "yes", "no": "**no**",
     },
     "ru": {
-        "v1": "v1: ConvNeXt-Nano, 3 серии, среднее и максимум по срезам",
-        "v2": "v2: ConvNeXt-Tiny, 5 серий, пиксель 0,4 мм, внимание для каждой находки",
         "epochs": "{} эпох",
         "cv": ["Модель", "ROC-AUC на 5 отложенных фолдах, среднее ± SD", "Изменение к строке выше [95% ДИ]",
                "Улучшено фолдов", "58 исследований с разметкой экспертов", "Private leaderboard"],
@@ -89,7 +85,7 @@ def cv_table(lang: str) -> str:
         change = interval(paired_difference(scores.tolist(), previous), 3, lang) if previous else "–"
         better = f"{sum(a > b for a, b in zip(scores, previous, strict=True))} / 5" if previous else "–"
         board = number(private[(model, epochs)], 3, lang) if (model, epochs) in private else words["not_sent"]
-        rows.append([f"{words[model]}, {words['epochs'].format(epochs)}",
+        rows.append([f"{model}, {words['epochs'].format(epochs)}",
                      f"{number(scores.mean(), 3, lang)} ± {number(scores.std(), 3, lang)}", change, better,
                      number(gold, 3, lang), board])
         previous = scores.tolist()

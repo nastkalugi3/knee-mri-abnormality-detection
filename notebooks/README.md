@@ -11,13 +11,13 @@ competition may not be shared, and references to unpublished notes point to [`do
 |---|---|---|---|
 | `v1_k00_env_check` | reads all four DICOM encodings, checks packages and tags before anything expensive | competition data | CPU |
 | `v1_k01_preprocess` | audit of 24,371 series, image cache for v1 | competition data | CPU, 70 min for the cache |
-| `v1_k02_train` | trains v1, up to two folds per run | cache, ImageNet weights | 2 × T4, 7.7 min per epoch |
+| `v1_k02_train` | trains v1, up to two folds per run | cache, ImageNet weights | 2 × T4, 8 min per epoch |
 | `v1_k03_submit` | predicts the hidden test with v1 | weights of the folds | 2 × T4, no internet |
 | `v1_k04_shift_tta_eval` | do shifted slice positions help? | cache, weights | 2 × T4, 14 min |
 | `v2_k00_imagenet_weights` | saves pretrained weights for offline use | internet | CPU |
 | `v2_k01_preprocess` | image cache for v2: five series, 0.4 mm per pixel | competition data | CPU, 85 min |
-| `v2_k02_train` | trains v2 | cache, ImageNet weights | 2 × T4, 18 min per epoch |
-| `v2_k02_train_nfnet` | the same with another backbone, two folds | cache, ImageNet weights | 2 × T4, 16 min per epoch |
+| `v2_k02_train` | trains v2 | cache, ImageNet weights | 2 × T4, 19 min per epoch |
+| `v2_k02_train_nfnet` | the same with another backbone, two folds | cache, ImageNet weights | 2 × T4, 17 min per epoch |
 | `v2_k03_submit` | predicts the hidden test with v2 | weights of the folds | 2 × T4, no internet |
 | `v2_k04_mirror_tta_and_speed` | mirrored view and speed of other backbones | cache, weights | 2 × T4, 30 min |
 

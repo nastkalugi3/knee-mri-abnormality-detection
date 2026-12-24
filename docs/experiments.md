@@ -134,7 +134,8 @@ never saw a mirror image. The scores of that run were saved only to files on Kag
 - **The best score, 0.942, is not my result.** It is a copy of a public notebook by heliosli and shows what was
   freely available in the last week.
 
-The public models are described in [NOTICE.md](../NOTICE.md).
+"v2 (6 models)" is the five folds and one model trained on all 4,349 studies. The public models are described in
+[NOTICE.md](../NOTICE.md).
 
 ## 7. Compared with the winners
 
