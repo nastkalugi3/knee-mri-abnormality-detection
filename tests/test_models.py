@@ -2,10 +2,10 @@
 
 import pytest
 import torch
-from demo_synthetic import TINY_BACKBONE
 
 import knee2_model
 import knee_model
+from demo_synthetic import TINY_BACKBONE
 
 
 @pytest.fixture(scope="module")

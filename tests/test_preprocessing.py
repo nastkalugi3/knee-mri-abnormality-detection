@@ -3,10 +3,10 @@
 import hashlib
 from pathlib import Path
 
-import demo_synthetic
 import numpy as np
 import pytest
 
+import demo_synthetic
 import knee2_pre
 import knee_pre
 import knee_synth

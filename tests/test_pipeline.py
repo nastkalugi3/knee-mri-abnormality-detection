@@ -2,10 +2,10 @@
 
 import json
 
-import demo_synthetic
 import pandas as pd
 import pytest
 
+import demo_synthetic
 import knee2_cache
 import knee2_train
 import knee_cache
