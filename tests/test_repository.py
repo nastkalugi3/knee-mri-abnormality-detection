@@ -33,3 +33,18 @@ def test_notebooks_have_no_stored_outputs_and_no_embedded_files(path):
     cells = json.loads(path.read_text())["cells"]
     assert all(not c.get("outputs") for c in cells)
     assert not any("%%writefile" in "".join(c["source"]) for c in cells)
+
+
+def test_links_between_documents_lead_to_existing_files_and_sections():
+    def anchors(document):
+        titles = re.findall(r"^#+ (.+)$", document.read_text(), flags=re.M)
+        return {re.sub(r"[^\w\- ]", "", title.lower()).replace(" ", "-") for title in titles}
+
+    broken = []
+    for path in (f for f in FILES if f.suffix == ".md"):
+        for target in re.findall(r"\]\((?!https?:)([^)\s]+)\)", path.read_text()):
+            name, _, anchor = target.partition("#")
+            linked = path.parent / name if name else path
+            if not linked.exists() or (anchor and anchor not in anchors(linked)):
+                broken.append(f"{path.name}: {target}")
+    assert not broken

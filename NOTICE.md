@@ -23,7 +23,7 @@ model cards:
 
 ## Public models used in the blended submissions
 
-They are part of the scores in [docs/experiments.md](docs/experiments.md#6-all-13-submissions), but not of this
+They are part of the scores in [docs/experiments.md](docs/experiments.md#7-all-13-submissions), but not of this
 repository. Licences are taken from the pages of the datasets.
 
 | Name in the tables | Author and source | Trained with | Licence |
