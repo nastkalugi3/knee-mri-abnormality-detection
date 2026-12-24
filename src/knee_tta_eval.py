@@ -11,7 +11,6 @@ The paired bootstrap over studies gives the spread of the difference. Nothing is
 from __future__ import annotations
 
 import argparse
-import json
 import math
 import os
 import sys
@@ -35,6 +34,7 @@ DEFAULT_SETS = {
 
 
 def parse_args(argv=None):
+    """Command line arguments."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--fold", type=int, required=True)
     ap.add_argument("--weights_dir", required=True)
@@ -50,6 +50,7 @@ def parse_args(argv=None):
 
 
 def macro_auc(y: np.ndarray, p: np.ndarray, labels: list[str], knee_train) -> float:
+    """Mean ROC-AUC over the labels that have both classes."""
     return knee_train.macro(knee_train.auc_by_label(y, p, labels))
 
 
@@ -89,6 +90,7 @@ def predict_views_all(model, loader, device, n_shifts: int):
 
 
 def main(argv=None) -> dict:
+    """Compare the plain view with averages over shifted views on the held-out studies of one fold."""
     args = parse_args(argv)
     sys.path.insert(0, args.code_dir)
     os.environ["PYTHONDONTWRITEBYTECODE"] = "1"
@@ -143,12 +145,12 @@ def main(argv=None) -> dict:
         ids = [0] + [view_of[s] for s in shift_set]
         return probs[ids][:, rows].mean(axis=0)
 
-    results = {"fold": args.fold, "epochs": cfg.get("epochs"), "n_val": int(is_val.sum()), "n_gold_infold": int(is_gold.sum()),
-               "shifts": list(shifts), "seconds": secs, "sets": {}}
+    results = {"fold": args.fold, "epochs": cfg.get("epochs"), "n_val": int(is_val.sum()),
+               "n_gold_infold": int(is_gold.sum()), "shifts": list(shifts), "seconds": secs, "sets": {}}
     sets = {"baseline": ()}
     sets.update({f"single_{s:+}": (s,) for s in shifts})
     sets.update({k: v for k, v in DEFAULT_SETS.items() if all(s in view_of for s in v)})
-    base_val, base_gold = mean_of((), is_val), mean_of((), is_gold)
+    base_val = mean_of((), is_val)
     for name, shift_set in sets.items():
         pv, pg = mean_of(shift_set, is_val), mean_of(shift_set, is_gold)
         row = {"shifts": list(shift_set), "val_macro": macro_auc(y_val, pv, LABELS, knee_train),

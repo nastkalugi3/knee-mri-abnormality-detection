@@ -1,6 +1,6 @@
 """v2 inference from raw DICOM: knee2_pre -> windows -> fold models (EMA weights) -> mean probability.
 
-Used by the submission notebook knee-submit-v2 and by the blend leg v2_infer.py. Robustness follows
+Used by the submission notebook of the second model (K03-v2). Robustness follows
 v1 (knee_infer): finished predictions are never lost, a broken loader is replaced by one-by-one
 processing with a hard per-study timeout in a child process, nothing starts after the deadline,
 studies without a prediction get the label priors (knee_infer.make_submission does that).
@@ -70,6 +70,7 @@ def load_models(weights_dir: str | Path, code_dirs, device, strict_hashes: bool 
 
 
 def make_dataset(series_csv, root, uids, cfg: dict, k: int | None = None, mirror_tta: bool = False):
+    """Test data set with the slots, window count, image size and JPEG quality stored next to the weights."""
     import knee2_data
     return knee2_data.KneeDicomDatasetV2(series_csv, root, uids, cfg["slots"], k or int(cfg["k_infer"]),
                                          jpeg_q=int(cfg["jpeg_q"]), mirror_tta=mirror_tta, img=int(cfg["img"]),
@@ -128,6 +129,7 @@ def predict_loader(models, loader, deadline_ts: float, device, rows: list | None
     state = run(loader, "main")
     if state == "loader_failed":
         from torch.utils.data import default_collate
+
         from knee_infer import call_with_timeout
         ds = loader.dataset
         left = [i for i, u in enumerate(ds.uids) if u not in done]

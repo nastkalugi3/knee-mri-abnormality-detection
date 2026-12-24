@@ -43,6 +43,7 @@ class KneeNet(nn.Module):
         self.register_buffer("std", torch.tensor(IMAGENET_STD).view(1, 3, 1, 1) * 255.0, persistent=False)
 
     def forward(self, x: torch.Tensor, slot_mask: torch.Tensor) -> torch.Tensor:
+        """Logits [B,12]; a slot with mask 0 contributes zeros."""
         b, s, k, c, h, w = x.shape
         img = x.reshape(b * s * k, c, h, w).float()
         img = ((img - self.mean) / self.std).contiguous(memory_format=torch.channels_last)

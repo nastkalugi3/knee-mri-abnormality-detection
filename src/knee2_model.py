@@ -73,6 +73,11 @@ def gpu_views(x: torch.Tensor, res: int, group: int, aug: bool, crop: float = 0.
 
 
 class KneeMIL(nn.Module):
+    """2D backbone, slot and position embeddings, a transformer layer and one attention map per finding.
+
+    Input: uint8 windows [B,S,K,3,H,W], slot mask [B,S], relative slice positions [B,S,K]. Output: logits [B,12].
+    """
+
     def __init__(self, backbone: str = "convnext_tiny.fb_in22k_ft_in1k", n_slots: int = 5, dim: int = 384,
                  depth: int = 1, heads: int = 8, drop: float = 0.2, drop_path: float = 0.1, att_dim: int = 128,
                  pretrained_file: str | Path | None = None, res: int = 320, crop: float = 0.92,
@@ -107,6 +112,7 @@ class KneeMIL(nn.Module):
         self.cls_b = nn.Parameter(b0)
 
     def encode(self, img: torch.Tensor) -> torch.Tensor:
+        """Backbone features of images [N,3,H,W]; in inference in portions of `chunk` to limit GPU memory."""
         if self.chunk and not self.training and img.shape[0] > self.chunk:
             return torch.cat([self.enc(c) for c in img.split(self.chunk)], 0)
         return self.enc(img)

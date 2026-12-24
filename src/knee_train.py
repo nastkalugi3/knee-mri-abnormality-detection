@@ -27,6 +27,7 @@ SEED = 42
 
 
 def parse_args(argv=None):
+    """Command line arguments; the K02 notebook passes the settings of each run explicitly."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--fold", type=int, required=True)
     ap.add_argument("--epochs", type=int, default=10)
@@ -58,7 +59,8 @@ def parse_args(argv=None):
                     help="multiplier of overfit_lr for the backbone (0.2 = same ratio as in real training)")
     ap.add_argument("--parity_n", type=int, default=0)
     ap.add_argument("--plateau_guard", action="store_true",
-                    help="exit with code 3 if after epoch 2 the train loss is above the constant-prior loss (nothing learned)")
+                    help="exit with code 3 if after epoch 2 the train loss is above the constant-prior loss "
+                         "(nothing learned)")
     return ap.parse_args(argv)
 
 
@@ -77,6 +79,7 @@ def auc_by_label(y_true: np.ndarray, p: np.ndarray, labels: list[str]) -> dict[s
 
 
 def macro(d: dict[str, float]) -> float:
+    """Mean over the labels that have a value."""
     vals = [v for v in d.values() if not math.isnan(v)]
     return float(np.mean(vals)) if vals else float("nan")
 
@@ -84,6 +87,7 @@ def macro(d: dict[str, float]) -> float:
 # --------------------------------------------------------------------------- helpers
 
 def set_lr(opt, base_lrs, step, warmup, total, min_lr=1e-6):
+    """Set the learning rates of this step: linear warm-up, then cosine decay to min_lr."""
     for g, base in zip(opt.param_groups, base_lrs):
         if step < warmup:
             lr = base * (step + 1) / warmup
@@ -94,6 +98,7 @@ def set_lr(opt, base_lrs, step, warmup, total, min_lr=1e-6):
 
 
 def make_param_groups(model, lr_bb, lr_head, wd):
+    """Own learning rates for backbone and head; no weight decay for biases and normalisation layers."""
     groups = {"bb_decay": [], "bb_nodecay": [], "hd_decay": [], "hd_nodecay": []}
     for name, p in model.named_parameters():
         if not p.requires_grad:
@@ -123,8 +128,8 @@ def predict(model, loader, device, use_amp=True, labels_t=None):
         logits = logits.float()
         probs.append(torch.sigmoid(logits).cpu().numpy())
         y, ym = b["y"].to(device), b["y_mask"].to(device)
-        l = nn.functional.binary_cross_entropy_with_logits(logits, y, reduction="none") * ym
-        losses.append((l.sum() / ym.sum().clamp(min=1)).item())
+        per_label = nn.functional.binary_cross_entropy_with_logits(logits, y, reduction="none") * ym
+        losses.append((per_label.sum() / ym.sum().clamp(min=1)).item())
         uids += list(b["study_uid"])
     if device.type == "cuda":
         torch.cuda.synchronize()
@@ -132,6 +137,7 @@ def predict(model, loader, device, use_amp=True, labels_t=None):
 
 
 def make_loader(ds, batch, workers, shuffle, seed, drop_last=False):
+    """DataLoader whose order depends only on `seed`."""
     from knee_data import worker_init_fn
     g = torch.Generator()
     g.manual_seed(seed)
@@ -141,8 +147,9 @@ def make_loader(ds, batch, workers, shuffle, seed, drop_last=False):
 
 
 def bce_masked(logits, y, ym):
-    l = nn.functional.binary_cross_entropy_with_logits(logits.float(), y, reduction="none") * ym
-    return l.sum() / ym.sum().clamp(min=1)
+    """Binary cross-entropy averaged over the labels that are present (ym = 1)."""
+    per_label = nn.functional.binary_cross_entropy_with_logits(logits.float(), y, reduction="none") * ym
+    return per_label.sum() / ym.sum().clamp(min=1)
 
 
 # --------------------------------------------------------------------------- main
@@ -190,7 +197,8 @@ def run_overfit(args, ctx) -> dict:
                 break
     final = float(np.mean(losses[-4:]))
     res = {"variant": {"lr": args.overfit_lr, "bb_mult": args.overfit_backbone_lr_mult, "k": args.overfit_k or args.k_train,
-                       "amp": amp}, "n_studies": len(uids), "steps": step, "loss_first4": float(np.mean(losses[:4])), "loss_last4": final,
+                       "amp": amp}, "n_studies": len(uids), "steps": step,
+           "loss_first4": float(np.mean(losses[:4])), "loss_last4": final,
            "passed": bool(final < 0.1 and np.isfinite(final)), "seconds": time.perf_counter() - t0}
     pd.DataFrame({"step": np.arange(1, len(losses) + 1), "loss": losses}).to_csv(
         Path(args.out_dir) / f"fold{args.fold}_overfit{args.tag}_log.csv", index=False)
@@ -203,13 +211,23 @@ def run_overfit(args, ctx) -> dict:
 
 
 def main(argv=None):
+    """Train one fold, score its validation studies and the gold studies, write weights, log and config."""
     args = parse_args(argv)
     sys.path.insert(0, args.code_dir)
     os.environ["PYTHONDONTWRITEBYTECODE"] = "1"
     import knee_data
     import knee_model
-    from knee_common import LABELS, file_sha256, label_priors, load_folds, load_labels, read_json, \
-        seed_everything, write_json, env_report
+    from knee_common import (
+        LABELS,
+        env_report,
+        file_sha256,
+        label_priors,
+        load_folds,
+        load_labels,
+        read_json,
+        seed_everything,
+        write_json,
+    )
 
     seed_everything(SEED)
     torch.backends.cudnn.benchmark = True
@@ -220,7 +238,7 @@ def main(argv=None):
     cache_dir = Path(args.cache_dir)
     code_dir = Path(args.code_dir)
 
-    # --- cache and code consistency (architecture, section 3)
+    # --- the cache must have been built by the same preprocessing code
     manifest = read_json(cache_dir / "manifest.json")
     cur_sha = file_sha256(code_dir / "knee_pre.py")
     if manifest.get("preproc_sha256") != cur_sha:
@@ -345,7 +363,8 @@ def main(argv=None):
     write_json({"backbone": args.backbone, "img": args.img, "slots": slots, "k_infer": args.k_infer,
                 "preproc_sha256": cur_sha, "preproc_version": manifest.get("preproc_version"),
                 "label_priors": label_priors(labels), "folds_trained": [args.fold], "seed": SEED,
-                "epochs": args.epochs, "smoke": bool(args.smoke), "lr_backbone": args.lr_backbone, "lr_head": args.lr_head, "env": env_report()},
+                "epochs": args.epochs, "smoke": bool(args.smoke), "lr_backbone": args.lr_backbone,
+                "lr_head": args.lr_head, "env": env_report()},
                out_dir / f"fold{args.fold}_config.json")
     result["final"] = log_rows[-1]
 
@@ -363,7 +382,6 @@ def run_parity(args, ctx, model, device, slots, val_uids, cache_dir) -> dict:
                                       cache_dir=cache_dir, uids=uids)
     ds_d = knee_data.KneeDicomDataset(None, comp / "train_series.csv", comp / "train_series", slots, args.k_infer,
                                       uids=list(ds_c.uids))
-    rows = []
     x_equal = []
     t_load = []
     for i in range(len(ds_c)):

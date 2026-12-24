@@ -11,12 +11,12 @@ import sys
 import time
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 import torch
 
 
 def main(argv=None) -> Path:
+    """Score the held-out studies of one fold with the plain and the mirrored view. Returns the csv path."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--fold", type=int, required=True)
     ap.add_argument("--weights_dir", required=True)

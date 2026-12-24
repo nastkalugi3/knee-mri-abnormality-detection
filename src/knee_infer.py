@@ -14,7 +14,7 @@ import numpy as np
 import pandas as pd
 import torch
 
-from knee_common import LABELS, FALLBACK_PRIORS
+from knee_common import FALLBACK_PRIORS, LABELS
 
 
 def load_models(weights_dir: Path, cfg: dict, device) -> list[torch.nn.Module]:
@@ -205,6 +205,7 @@ def make_submission(test_uids: list[str], preds: pd.DataFrame | None, priors: di
 
 def validate_submission(df: pd.DataFrame, test_uids: list[str] | None = None,
                         sample_path: Path | str | None = None) -> None:
+    """Raise ValueError unless the columns, the row order, the UIDs and the values are what the competition expects."""
     if test_uids is None:
         test_uids = list(df["StudyInstanceUID"])
     cols = ["StudyInstanceUID", *LABELS]

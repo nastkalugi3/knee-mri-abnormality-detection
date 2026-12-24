@@ -161,6 +161,7 @@ def build_cache(uids: list[str], series_df: pd.DataFrame, root: Path, out_dir: P
 
 
 def decode_slice(cache_dir: Path, row) -> np.ndarray:
+    """Decode one JPEG slice; `row` is a row of index.parquet (blob, offset, length)."""
     import cv2
     mm = np.memmap(Path(cache_dir) / row.blob, dtype=np.uint8, mode="r")
     return cv2.imdecode(np.asarray(mm[row.offset:row.offset + row.length]), cv2.IMREAD_GRAYSCALE)

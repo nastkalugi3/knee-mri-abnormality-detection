@@ -43,6 +43,7 @@ def _work(uid: str):
 
 def build_cache_v2(uids: list[str], series_df: pd.DataFrame, root: Path, out_dir: Path, nproc: int,
                    jpeg_q: int = knee2_pre.JPEG_Q, mode: str = "full", log_every: int = 100) -> dict:
+    """Preprocess the studies in `nproc` processes; write blobs, index, metadata, errors and the manifest."""
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     index_rows, meta_rows, err_rows, timings = [], [], [], []
@@ -102,7 +103,7 @@ def build_cache_v2(uids: list[str], series_df: pd.DataFrame, root: Path, out_dir
     owners = meta_df[meta_df["alias"].isna()] if len(meta_df) else meta_df
     n_files_total = int(owners["n_files"].sum()) if len(owners) else 0
     n_slice_errors = int(owners["n_errors"].sum()) if len(owners) else 0
-    n_unique = int((index.groupby(["blob", "offset"]).ngroups)) if len(index) else 0
+    n_unique = int(index.groupby(["blob", "offset"]).ngroups) if len(index) else 0
     manifest = {
         "kind": "knee-cache-v2",
         "hashes": code_hashes(),
@@ -110,7 +111,8 @@ def build_cache_v2(uids: list[str], series_df: pd.DataFrame, root: Path, out_dir
         "preproc2_version": knee2_pre.PREPROC2_VERSION,
         "slots": knee2_pre.SLOTS5, "img": knee2_pre.IMG, "fov_mm": knee2_pre.FOV_MM,
         "max_slices": knee2_pre.MAX_SLICES, "jpeg_q": jpeg_q, "mode": mode,
-        "n_studies": len(uids), "n_slot_rows": len(meta_df), "n_alias_slots": int(meta_df["alias"].notna().sum()) if len(meta_df) else 0,
+        "n_studies": len(uids), "n_slot_rows": len(meta_df),
+        "n_alias_slots": int(meta_df["alias"].notna().sum()) if len(meta_df) else 0,
         "slots_filled_pct": {s: round(100 * float((meta_df["slot"] == s).sum()) / max(1, len(uids)), 2)
                              for s in knee2_pre.SLOTS5} if len(meta_df) else {},
         "phys_ok_pct": round(100 * float(owners["phys_ok"].mean()), 2) if len(owners) else None,
@@ -133,8 +135,8 @@ def canon_grid_v2(cache_dir: Path, out_png: Path, n_studies: int = 12, seed: int
     """Centre slice of each of the 5 slots for random studies (orientation and scale check)."""
     import matplotlib
     matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
     import cv2
+    import matplotlib.pyplot as plt
     cache_dir = Path(cache_dir)
     index = pd.read_parquet(cache_dir / "index.parquet")
     meta = pd.read_parquet(cache_dir / "series_meta.parquet")

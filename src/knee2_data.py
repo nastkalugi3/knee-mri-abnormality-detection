@@ -38,6 +38,7 @@ def _blob(path: str) -> np.memmap:
 
 
 def worker_init_fn(worker_id: int) -> None:
+    """Reset memmap handles in the worker and seed it with SEED + worker_id."""
     _MEMMAPS.clear()
     np.random.seed(SEED + worker_id)
     torch.manual_seed(SEED + worker_id)
@@ -85,6 +86,7 @@ class _Stack:
 
 
 def array_stack(arr: np.ndarray, slot: str, mirror: bool) -> _Stack:
+    """Slices of a decoded [n,H,W] array; a mirror reverses the slice order (sagittal) or the columns (others)."""
     return _Stack(len(arr), lambda j: arr[j], ("z" if slot in SAGITTAL else "x") if mirror else None)
 
 
@@ -150,6 +152,7 @@ class KneeCacheDatasetV2(Dataset):
         return len(self.uids)
 
     def set_epoch(self, epoch: int) -> None:
+        """Give the next epoch its own random windows and slot dropout."""
         self.epoch = epoch
 
     def _stacks(self, uid: str, mirror: bool, memo: dict) -> dict:
@@ -214,6 +217,7 @@ class KneeDicomDatasetV2(Dataset):
 
     def __getitem__(self, i: int) -> dict:
         import time
+
         import knee2_pre
         uid = self.uids[i]
         t0 = time.perf_counter()

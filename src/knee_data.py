@@ -13,7 +13,7 @@ import cv2
 import numpy as np
 import pandas as pd
 import torch
-from torch.utils.data import Dataset, get_worker_info
+from torch.utils.data import Dataset
 
 from knee_common import LABELS, SEED
 
@@ -175,6 +175,7 @@ class KneeCacheDataset(Dataset):
         return len(self.uids)
 
     def set_epoch(self, epoch: int) -> None:
+        """Give the next epoch its own random slices, slot dropout and augmentation."""
         self.epoch = epoch
 
     def _stack(self, uid: str, slot: str):
@@ -213,6 +214,7 @@ class KneeDicomDataset(Dataset):
 
     def __getitem__(self, i: int) -> dict:
         import time
+
         import knee_pre
         uid = self.uids[i]
         t0 = time.perf_counter()

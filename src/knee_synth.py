@@ -1,7 +1,7 @@
 """Synthetic DICOM writer used by pytest and by the K00 env-check notebook.
 
 It builds small MR-like series with known geometry and re-encodes them into the
-transfer syntaxes seen in the competition (04, section 2.6, item 4).
+transfer syntaxes seen in the competition (docs/design.md, section 2.2).
 """
 from __future__ import annotations
 
@@ -10,8 +10,7 @@ from pathlib import Path
 import numpy as np
 import pydicom
 from pydicom.dataset import Dataset, FileMetaDataset
-from pydicom.uid import (ExplicitVRLittleEndian, ImplicitVRLittleEndian, JPEG2000Lossless,
-                         JPEGLosslessSV1, generate_uid)
+from pydicom.uid import ExplicitVRLittleEndian, ImplicitVRLittleEndian, JPEG2000Lossless, JPEGLosslessSV1, generate_uid
 
 SYNTAXES = ("explicit", "implicit", "jpeg_lossless", "jpeg2000")
 MR_STORAGE = "1.2.840.10008.5.1.4.1.1.4"

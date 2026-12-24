@@ -121,6 +121,7 @@ def install_wheels_offline(pkgs: list[str]) -> dict:
 
 
 def file_sha256(path: Path | str) -> str:
+    """sha256 of a file as a hex string."""
     h = hashlib.sha256()
     with open(path, "rb") as f:
         for chunk in iter(lambda: f.read(1 << 20), b""):
@@ -135,6 +136,7 @@ def code_fingerprint(code_dir: Path | str | None = None) -> dict:
 
 
 def seed_everything(seed: int = SEED) -> None:
+    """Seed Python, NumPy and, if it is already imported, torch."""
     random.seed(seed)
     np.random.seed(seed)
     os.environ["PYTHONHASHSEED"] = str(seed)
@@ -203,6 +205,7 @@ def is_rerun() -> bool:
 
 
 def load_labels(path: Path | str) -> pd.DataFrame:
+    """Read the label table; check its columns and that every study occurs once."""
     df = pd.read_csv(path)
     need = ["StudyInstanceUID", *LABELS, "is_gold"]
     missing = [c for c in need if c not in df.columns]
@@ -214,6 +217,7 @@ def load_labels(path: Path | str) -> pd.DataFrame:
 
 
 def load_folds(path: Path | str) -> pd.DataFrame:
+    """Read the fold table; check its columns and that every study occurs once."""
     df = pd.read_csv(path)
     need = ["StudyInstanceUID", "fold", "group"]
     missing = [c for c in need if c not in df.columns]
@@ -231,10 +235,12 @@ def label_priors(labels_df: pd.DataFrame) -> dict[str, float]:
 
 
 def write_json(obj, path: Path | str) -> None:
+    """Write indented JSON; objects that json does not know are stored as strings."""
     Path(path).write_text(json.dumps(obj, indent=2, ensure_ascii=False, default=str))
 
 
 def read_json(path: Path | str):
+    """Read a JSON file."""
     return json.loads(Path(path).read_text())
 
 

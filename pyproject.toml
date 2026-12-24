@@ -1,0 +1,26 @@
+[project]
+name = "knee-mri-abnormality-detection"
+version = "0.1.0"
+description = "Twelve findings on knee MRI learned from radiology reports: DICOM to submission, 2.5D models in PyTorch"
+requires-python = ">=3.12"
+
+[tool.ruff]
+line-length = 125
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "D1"]
+ignore = ["D105", "D107"]
+
+[tool.ruff.lint.per-file-ignores]
+# The training code keeps the logic that produced the weights: zip() without strict= and closures in loops stay.
+"src/*.py" = ["B905", "B023"]
+# Frozen: the trained weights and the image cache are tied to the sha256 of these two files.
+"src/knee_pre.py" = ["ALL"]
+"src/knee2_pre.py" = ["ALL"]
+"tests/*.py" = ["D1"]
+# Kept as they ran on Kaggle, only the outputs were removed.
+"notebooks/*.ipynb" = ["D1", "E", "W", "F401", "I001", "B007", "B905", "UP"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src", "scripts"]
+testpaths = ["tests"]

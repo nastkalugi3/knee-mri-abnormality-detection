@@ -1,4 +1,4 @@
-"""v2 training of one fold (CLI), one process per GPU. Design: 10_model_v2.md.
+"""v2 training of one fold (CLI), one process per GPU. Design: docs/design.md.
 
 python knee2_train.py --fold F --epochs 10 --cache_dir <K01-v2 output> --code_dir <knee-code-v2>
     --pretrained <convnext_tiny safetensors> --out_dir /kaggle/working [--smoke] [--bench] [--parity_n N]
@@ -30,6 +30,7 @@ DEFAULT_BACKBONE = "convnext_tiny.fb_in22k_ft_in1k"
 
 
 def parse_args(argv=None):
+    """Command line arguments; the defaults are the settings of the submitted models."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--fold", type=int, required=True, help="-1 = all non-gold studies")
     ap.add_argument("--epochs", type=int, default=10)
@@ -92,6 +93,7 @@ def parse_args(argv=None):
 # --------------------------------------------------------------------------- small helpers
 
 def auc_by_label(y_true: np.ndarray, p: np.ndarray, labels: list[str]) -> dict[str, float]:
+    """ROC-AUC per label; NaN where y_true has only one class."""
     from sklearn.metrics import roc_auc_score
     out = {}
     for j, name in enumerate(labels):
@@ -101,16 +103,19 @@ def auc_by_label(y_true: np.ndarray, p: np.ndarray, labels: list[str]) -> dict[s
 
 
 def macro(d: dict[str, float]) -> float:
+    """Mean over the labels that have a value."""
     v = [x for x in d.values() if not math.isnan(x)]
     return float(np.mean(v)) if v else float("nan")
 
 
 def bce_masked(logits, y, ym):
-    l = nn.functional.binary_cross_entropy_with_logits(logits.float(), y, reduction="none") * ym
-    return l.sum() / ym.sum().clamp(min=1)
+    """Binary cross-entropy averaged over the labels that are present (ym = 1)."""
+    per_label = nn.functional.binary_cross_entropy_with_logits(logits.float(), y, reduction="none") * ym
+    return per_label.sum() / ym.sum().clamp(min=1)
 
 
 def lr_at(base: float, step: int, warmup: int, total: int, min_lr: float = 1e-7) -> float:
+    """Linear warm-up, then cosine decay to min_lr."""
     if step < warmup:
         return base * (step + 1) / warmup
     prog = (step - warmup) / max(1, total - warmup)
@@ -118,6 +123,7 @@ def lr_at(base: float, step: int, warmup: int, total: int, min_lr: float = 1e-7)
 
 
 def param_groups(model, lr_bb, lr_head, wd):
+    """Own learning rates for backbone and head; no weight decay for biases and normalisation layers."""
     groups: dict[str, list] = {}
     for name, p in model.named_parameters():
         if not p.requires_grad:
@@ -141,6 +147,7 @@ class EMA:
 
     @torch.no_grad()
     def update(self, model: nn.Module) -> None:
+        """Move the average towards the current weights; the decay is smaller during the first updates."""
         self.n += 1
         d = min(self.decay, (1 + self.n) / (10 + self.n))
         for e, m in zip(self.module.parameters(), model.parameters()):
@@ -150,6 +157,7 @@ class EMA:
 
 
 def make_loader(ds, batch, workers, shuffle, seed, drop_last=False):
+    """DataLoader whose order depends only on `seed`; a stuck worker raises an error after 10 minutes."""
     from knee2_data import worker_init_fn
     g = torch.Generator()
     g.manual_seed(seed)
@@ -191,6 +199,7 @@ def predict(model, loader, device, amp=True, mirror_tta=False):
 
 
 def build_model(args, prior=None, pretrained=True):
+    """KneeMIL with the settings of the command line."""
     import knee2_model
     return knee2_model.KneeMIL(args.backbone, n_slots=len(args.slots.split(",")), dim=args.dim, depth=args.depth,
                                drop=args.drop, drop_path=args.drop_path,
@@ -199,6 +208,7 @@ def build_model(args, prior=None, pretrained=True):
 
 
 def model_kwargs(args) -> dict:
+    """Architecture settings that are stored next to the weights and are enough to rebuild the model."""
     return {"backbone": args.backbone, "n_slots": len(args.slots.split(",")), "dim": args.dim, "depth": args.depth,
             "drop": args.drop, "drop_path": args.drop_path, "res": args.res, "crop": args.crop}
 
@@ -208,7 +218,7 @@ def model_kwargs(args) -> dict:
 def run_overfit(args, ctx) -> dict:
     """overfit_n studies, deterministic windows, no augmentation, hard targets: loss must fall below 0.1."""
     import knee2_data
-    from knee_common import LABELS, seed_everything, write_json
+    from knee_common import seed_everything, write_json
     seed_everything(SEED)
     device = ctx["device"]
     pool = ctx["train_uids"] + [u for u in ctx["val_uids"] if u not in set(ctx["train_uids"])]
@@ -356,6 +366,7 @@ def run_parity(args, ctx, model) -> dict:
 # --------------------------------------------------------------------------- main
 
 def main(argv=None):
+    """Train one fold, score its validation studies and the gold studies, write weights, log and config."""
     args = parse_args(argv)
     if args.mirror_p > 0 and not args.allow_mirror:
         raise SystemExit("--mirror_p > 0 needs --allow_mirror: the cache is side-canonicalised, see parse_args")
@@ -364,8 +375,17 @@ def main(argv=None):
         sys.path.insert(0, str(code_dir))
     os.environ["PYTHONDONTWRITEBYTECODE"] = "1"
     import knee2_data
-    from knee_common import (LABELS, env_report, file_sha256, label_priors, load_folds, load_labels, read_json,
-                             seed_everything, write_json)
+    from knee_common import (
+        LABELS,
+        env_report,
+        file_sha256,
+        label_priors,
+        load_folds,
+        load_labels,
+        read_json,
+        seed_everything,
+        write_json,
+    )
 
     seed_everything(SEED)
     torch.backends.cudnn.benchmark = True
