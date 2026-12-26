@@ -1,5 +1,7 @@
 # Двенадцать находок на МРТ колена: обучение по заключениям рентгенологов
 
+![12 признаков на МРТ колена](docs/cover.ru.png)
+
 [![CI](https://github.com/nastkalugi3/knee-mri-abnormality-detection/actions/workflows/ci.yml/badge.svg)](https://github.com/nastkalugi3/knee-mri-abnormality-detection/actions/workflows/ci.yml)
 
 [English version](README.md) · Автор: Анастасия Калугина · Код: MIT
