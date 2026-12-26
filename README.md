@@ -1,5 +1,7 @@
 # Twelve findings on knee MRI, learned from radiology reports
 
+![12 knee findings from MRI scans](docs/cover.png)
+
 [![CI](https://github.com/nastkalugi3/knee-mri-abnormality-detection/actions/workflows/ci.yml/badge.svg)](https://github.com/nastkalugi3/knee-mri-abnormality-detection/actions/workflows/ci.yml)
 
 [Русская версия](README.ru.md) · Author: Anastasia Kalugina · Code: MIT
