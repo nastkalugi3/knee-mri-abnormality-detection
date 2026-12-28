@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/nastkalugi3/knee-mri-abnormality-detection/actions/workflows/ci.yml/badge.svg)](https://github.com/nastkalugi3/knee-mri-abnormality-detection/actions/workflows/ci.yml)
 
-[Русская версия](README.ru.md) · Author: Anastasia Kalugina · Code: MIT
+[Русская версия](README.ru.md) · Author: Anastasia Kalugina · Code: MIT · [Post on Kaggle](https://www.kaggle.com/competitions/rsna-knee-abnormality-detection/discussion/773533)
 
 A knee MRI is a few hundred images, and a radiologist looks for a dozen different problems in them. This project
 trains neural networks that give the probability of 12 findings: injured ligaments, torn menisci, osteoarthritis,

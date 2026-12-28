@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/nastkalugi3/knee-mri-abnormality-detection/actions/workflows/ci.yml/badge.svg)](https://github.com/nastkalugi3/knee-mri-abnormality-detection/actions/workflows/ci.yml)
 
-[English version](README.md) · Автор: Анастасия Калугина · Код: MIT
+[English version](README.md) · Автор: Анастасия Калугина · Код: MIT · [Пост на Kaggle](https://www.kaggle.com/competitions/rsna-knee-abnormality-detection/discussion/773533)
 
 МРТ колена — это несколько сотен снимков, и рентгенолог ищет на них десяток разных проблем. В проекте я обучаю
 нейросети, которые дают вероятность 12 находок: повреждения связок, разрывы менисков, артроз, жидкость, кисты, ушибы и
